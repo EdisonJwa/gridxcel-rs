@@ -9,7 +9,12 @@
 # is unavailable to anyone resolving dependencies from scratch, which is the failure this crate
 # was written to get away from.
 yanked = "deny"
-ignore = []
+# `chrono` is unmaintained: its maintainer announced in January 2026 that they were winding it
+# down and recommend `jiff`. The advisory is about maintenance, not a defect, and the `dates`
+# feature only builds chrono types from components this crate has already validated, so chrono
+# never parses untrusted input here. Swapping in another date crate changes what `to_naive_*`
+# return, which is a public API break that belongs in a release that says so.
+ignore = ["RUSTSEC-2026-0543"]
 
 [bans]
 multiple-versions = "warn"
