@@ -4,6 +4,41 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+No source change, no API change. Dependency pins and supply-chain policy only.
+
+### Fixed
+
+- **The supply-chain job had failed on four consecutive weekly runs (2026-11-23 to 2026-12-15).**
+  `cargo deny` reported nine findings, none in `zipcore`, the one dependency every caller gets:
+
+  - **Yanked:** `serde` 1.0.229 → 1.0.230 (with `serde_core` and `serde_derive`), and
+    `pin-project-lite` 0.2.17 → 0.2.19, which sits under `criterion`'s plotting backend.
+  - **Advisories in dev-dependencies:** `serde_json` 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, -0650,
+    -0659), reached only through `criterion` → `tinytemplate`; and `zip` 9.0.3 → 9.9.0
+    (RUSTSEC-2026-0548), the independent writer that builds fixtures for the reader under test.
+    That advisory concerns `ZipStreamReader` extraction, which nothing here calls — this crate
+    *writes* with `zip` and reads with `zipcore` — but a vulnerable pin is not one to keep. The
+    newer `zip` brings three transitive crates with it (`zeroize`, `zeroize_derive`,
+    `constant_time_eq`), all dev-only and permissively licensed.
+
+- **`chrono` is unmaintained (RUSTSEC-2026-0543), and is now ignored deliberately rather than by
+  oversight.** Its maintainer announced in January 2026 that they were winding it down, and
+  recommends `jiff`. The advisory is about maintenance, not a defect: the `dates` feature only
+  builds chrono types from components this crate has already validated, so chrono never parses
+  untrusted input here. Moving to another date crate changes what `to_naive_*` return — a public
+  API break that belongs in a release that says so. Until then the ignore is one named entry with
+  its reason in `deny.toml`, so the next unmaintained dependency still fails CI.
+
+- Neither MSRV that moved crosses a promise this crate makes. `serde` 1.0.230 declares 1.71, where
+  1.0.229 declared 1.56 — still below this crate's 1.88. `zip` 9.9.0 declares 1.89, and is a
+  dev-dependency, which the MSRV job deliberately does not build.
+
+  Verified rather than assumed: `cargo deny --all-features check advisories bans sources licenses`
+  passes with the command CI runs, and all five CI feature sets pass locally, 218 to 234 tests
+  each, as do rustfmt, clippy, rustdoc, `cargo package`, and `cargo build --lib` on 1.88.
+
 ## [0.1.4] - 2026-10-21
 
 Documentation only. No code change.
